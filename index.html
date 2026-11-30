@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>鹧鸪骑行记 · 行不得也哥哥</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-theme="morning">
+  <main class="stage" id="stage">
+    <canvas id="scene-canvas" aria-label="中华鹧鸪骑行于青绿山水间的互动动画"></canvas>
+
+    <!-- Subtle warm paper grain overlay -->
+    <div class="paper-grain" aria-hidden="true"></div>
+
+    <!-- Top-left editorial masthead -->
+    <header class="masthead" id="masthead">
+      <div class="title-lockup">
+        <h1 class="site-title">鹧鸪骑行记</h1>
+        <span class="vermilion-seal" aria-hidden="true">行不<br />得也</span>
+      </div>
+      <div class="telemetry" aria-live="polite">
+        <span class="telemetry-item">
+          <span class="telemetry-label">里程</span>
+          <strong class="telemetry-value" id="stat-distance">0.00</strong>
+          <span class="telemetry-unit">里</span>
+        </span>
+        <span class="telemetry-sep" aria-hidden="true">·</span>
+        <span class="telemetry-item">
+          <span class="telemetry-label">时速</span>
+          <strong class="telemetry-value" id="stat-speed">14</strong>
+          <span class="telemetry-unit">km/h</span>
+        </span>
+        <span class="telemetry-sep" aria-hidden="true">·</span>
+        <span class="telemetry-item">
+          <span class="telemetry-label">坡度</span>
+          <strong class="telemetry-value" id="stat-slope">平路</strong>
+        </span>
+      </div>
+      <div class="basket-hud" id="basket-hud" aria-live="polite">
+        <span class="basket-stat">
+          <span class="telemetry-label">竹篮</span>
+          <strong class="telemetry-value" id="stat-basket">0</strong>
+          <span class="telemetry-unit">件</span>
+        </span>
+        <span class="telemetry-sep" aria-hidden="true">·</span>
+        <span class="basket-stat">
+          <span class="telemetry-label">山行分</span>
+          <strong class="telemetry-value" id="stat-score">0</strong>
+        </span>
+        <span class="basket-streak" id="stat-streak" hidden>连跃 ×2</span>
+        <span class="basket-inventory" id="basket-inventory"></span>
+      </div>
+    </header>
+
+    <!-- Top-right atmosphere & toggles -->
+    <aside class="atmosphere-bar" aria-label="天时与装饰切换">
+      <div class="time-switcher" role="group" aria-label="时辰选择">
+        <button class="time-btn is-active" data-time="morning" title="晨雾青岚 (T)">晨</button>
+        <button class="time-btn" data-time="afternoon" title="午后竹风 (T)">午</button>
+        <button class="time-btn" data-time="dusk" title="暮色橘海 (T)">暮</button>
+        <button class="time-btn" data-time="night" title="萤火竹夜 (T)">夜</button>
+      </div>
+      <div class="utility-group">
+        <button class="icon-pill is-active" id="btn-gear" title="切换红围巾与护目镜 (G)" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="7.5" cy="12" r="3.5" />
+            <circle cx="16.5" cy="12" r="3.5" />
+            <path d="M11 12h2M4 11.5L2.5 11M20 11.5l1.5-.5" />
+          </svg>
+          <span>行装</span>
+        </button>
+        <button class="icon-pill" id="btn-sound" title="开启/静音自然音效 (M)" aria-pressed="false">
+          <svg class="icon-sound-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z" />
+            <line x1="22" y1="9" x2="16" y2="15" />
+            <line x1="16" y1="9" x2="22" y2="15" />
+          </svg>
+          <svg class="icon-sound-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <span id="sound-label">静音</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Poetic landmark inscription (appears briefly when passing milestones) -->
+    <div class="landmark-stamp" id="landmark-stamp" aria-live="polite">
+      <div class="landmark-inner">
+        <span class="landmark-name" id="landmark-name">竹溪渡</span>
+        <span class="landmark-verse" id="landmark-verse">山深竹影斜，一铃惊白鹭</span>
+      </div>
+    </div>
+
+    <!-- Bottom interactive controls -->
+    <nav class="control-dock" id="control-dock" aria-label="骑行控制">
+      <div class="control-group">
+        <button class="ctrl-btn" id="btn-brake" title="减速 / 刹车 (← / A)">
+          <span class="ctrl-key">←</span>
+          <span class="ctrl-text">慢行</span>
+        </button>
+        <button class="ctrl-btn ctrl-primary" id="btn-pedal" title="用力蹬车加速 (→ / D)">
+          <span class="ctrl-key">→</span>
+          <span class="ctrl-text">疾驰</span>
+        </button>
+        <button class="ctrl-btn" id="btn-hop" title="车跃凌空 (Space / ↑)">
+          <span class="ctrl-key">Space</span>
+          <span class="ctrl-text">跃起</span>
+        </button>
+        <button class="ctrl-btn" id="btn-fly" title="展翅御风飞行 (F)" aria-pressed="false">
+          <span class="ctrl-key">F</span>
+          <span class="ctrl-text">飞行</span>
+        </button>
+      </div>
+
+      <span class="dock-divider" aria-hidden="true"></span>
+
+      <div class="control-group">
+        <button class="ctrl-btn" id="btn-bell" title="轻按铜铃 (B)">
+          <span class="ctrl-key">B</span>
+          <span class="ctrl-text">摇铃</span>
+        </button>
+        <button class="ctrl-btn" id="btn-call" title="鹧鸪啼鸣 (C)">
+          <span class="ctrl-key">C</span>
+          <span class="ctrl-text">啼鸣</span>
+        </button>
+        <button class="ctrl-btn is-toggled" id="btn-cruise" title="自动巡航开关 (P)" aria-pressed="true">
+          <span class="ctrl-dot" aria-hidden="true"></span>
+          <span class="ctrl-text">巡航</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Subtle hint on first load, auto-fades -->
+    <p class="gesture-hint" id="gesture-hint">空格跃起跨障 · 按 F 展翅御风飞行（↑/↓调高度）· 拾取山野好物装满竹篮</p>
+  </main>
+
+  <script src="js/audio.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/partridge.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
